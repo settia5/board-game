@@ -1,0 +1,2 @@
+{"name":"slap-parade","version":"1.0.0","private":true,"description":"폰 하나로 하는 단어 외치기 찰싹 카드 게임 (2~8명, 오프라인)",
+ "scripts":{"build":"python3 build.py","test":"node tests/engine.test.js","test:ui":"node tests/ui.test.js"},"devDependencies":{"playwright":"^1.48.0"}}

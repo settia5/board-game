@@ -1,0 +1,5 @@
+p=open('app.template.html').read(); e=open('engine.js').read()
+open('index.html','w').write(p.replace('/*ENGINE*/', e))
+# PWA 링크 추가 (GitHub Pages 등 단독 호스팅용)
+s = open('index.html').read().replace('<!--PWA-->', '<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" href="icon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="icon-180.png">', 1)
+open('index.html', 'w').write(s)
