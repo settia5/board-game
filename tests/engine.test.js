@@ -70,7 +70,7 @@ function rig(n, piles, settings) { // 카드 배치를 직접 지정
   E.check(st); return st;
 }
 // 3-1 일치 → 패자 지급 → 다음 플레이어
-{ const st = E.newGame(names(3), {}, seeded(5));
+{ const st = E.newGame(names(3), { nextAfterSlap: 'next' }, seeded(5));
   const g = new E.Game(st); const s = g.state; s.players[0].pile.unshift(s.players[0].pile.splice(s.players[0].pile.findIndex(id => s.cards[id].kind === 'word' && s.cards[id].key === 0), 1)[0]);
   E.check(s); g.act(E.reveal);
   ok(g.state.pending && g.state.pending.type === 'match', 'match detected');
@@ -145,5 +145,8 @@ function rig(n, piles, settings) { // 카드 배치를 직접 지정
   g.act(s => E.shufflePiles(s, -1, seeded(5))); ok(g.state.players.every((p,i) => p.pile.slice().sort((a,b)=>a-b).join() === before[i]), 'shuffle keeps cards');
   ok(g.state.players.some((p,i) => p.pile.join() !== g.history[0] && true), 'shuffled');
   g.act(s => E.shufflePiles(s, 2, seeded(6))); E.check(g.state); g.undo(); g.undo(); ok(JSON.stringify(g.state.players.map(p=>p.pile)) === JSON.stringify(JSON.parse(JSON.stringify(E.newGame(names(4), {}, seeded(21)))).players.map(p=>p.pile)), 'undo shuffle'); }
+// 3-10 기본 규칙: 패자가 다음 카드를 냄
+{ const g = new E.Game(E.newGame(names(4), {}, seeded(30))); let k = 0; while (!g.state.pending && k++ < 200) g.act(E.reveal);
+  g.act(s => E.resolveSlap(s, 2)); ok(g.state.phase !== 'play' || g.state.cur === 2, 'loser starts next'); }
 console.log(`passed ${pass}, failed ${fail}`);
 process.exit(fail ? 1 : 0);

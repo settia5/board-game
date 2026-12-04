@@ -14,7 +14,7 @@ var Engine = (function () {
       { name: '비버', art: '🦫', gesture: '테이블을 톡톡 두드려요', color: '#6b4ce6' },
       { name: '유니콘', art: '🦄', gesture: '머리 위에 뿔을 만들어요', color: '#e04fd0' }
     ],
-    nextAfterSlap: 'next',      // 'next' 공개한 사람의 다음 차례 | 'loser' 패자부터
+    nextAfterSlap: 'loser',     // 'loser' 패자가 다음 카드를 냄 (기본) | 'next' 공개한 사람의 다음 차례
     wordAfterSlap: 'continue',  // 'continue' 이어서 | 'reset' 첫 단어부터
     emptyTurn: 'skip',          // 'skip' 0장 플레이어 건너뜀 | 'say' 단어만 외치고 넘김
     winRule: 'nextSlap',        // 'nextSlap' 소진 후 다음 판정에서 패자가 아니면 승리 | 'immediate' 소진 즉시

@@ -287,7 +287,7 @@ var Engine = (function () {
       { name: '비버', art: '🦫', gesture: '테이블을 톡톡 두드려요', color: '#6b4ce6' },
       { name: '유니콘', art: '🦄', gesture: '머리 위에 뿔을 만들어요', color: '#e04fd0' }
     ],
-    nextAfterSlap: 'next',      // 'next' 공개한 사람의 다음 차례 | 'loser' 패자부터
+    nextAfterSlap: 'loser',     // 'loser' 패자가 다음 카드를 냄 (기본) | 'next' 공개한 사람의 다음 차례
     wordAfterSlap: 'continue',  // 'continue' 이어서 | 'reset' 첫 단어부터
     emptyTurn: 'skip',          // 'skip' 0장 플레이어 건너뜀 | 'say' 단어만 외치고 넘김
     winRule: 'nextSlap',        // 'nextSlap' 소진 후 다음 판정에서 패자가 아니면 승리 | 'immediate' 소진 즉시
@@ -578,6 +578,7 @@ const store = {
 };
 let game = new E.Game(null, []);
 let rules = Object.assign(E.defaults(), store.get(RKEY) || {});
+if (!rules.rv) { rules.nextAfterSlap = 'loser'; rules.rv = 2; } // 기본 규칙 변경: 패자가 다음 카드를 냄
 let count = 4, names = store.get(NKEY) || [];
 let screen = 'home', lastSeq = -1;
 
@@ -669,7 +670,7 @@ $('b-start').onclick = () => { renderSetup(); show('setup'); };
 
 /* ---------- 설정 ---------- */
 const OPTS = [
-  ['nextAfterSlap','찰싹 다음 차례',[['next','공개한 사람의 다음 사람'],['loser','패자부터']]],
+  ['nextAfterSlap','찰싹 다음 차례',[['loser','패자가 다음 카드를 냄'],['next','공개한 사람의 다음 사람']]],
   ['wordAfterSlap','찰싹 다음 단어',[['continue','이어서 외치기'],['reset','첫 단어부터 다시']]],
   ['emptyTurn','카드가 없는 사람의 차례',[['skip','건너뛰기'],['say','단어만 외치고 넘기기']]],
   ['winRule','승리 조건',[['nextSlap','다 낸 뒤 다음 찰싹 통과 시 승리'],['immediate','다 내면 바로 승리']]],
@@ -694,7 +695,7 @@ function readRules(){
   document.querySelectorAll('#aset input').forEach(el => rules.actions[el.dataset.a][el.dataset.k] = el.value.trim());
   document.querySelectorAll('#oset select').forEach(el => { const v = el.value; rules[el.dataset.o] = v === 'true' ? true : v === 'false' ? false : /^\d+$/.test(v) ? +v : v; });
 }
-$('b-reset-rules').onclick = () => { rules = E.defaults(); renderSetup(); $('rules').open = true; };
+$('b-reset-rules').onclick = () => { rules = Object.assign(E.defaults(), { rv: 2 }); renderSetup(); $('rules').open = true; };
 $('b-go').onclick = () => {
   readNames(); readRules();
   const nm = names.slice(0, count).map((n,i) => n.trim() || 'PLAYER '+(i+1));
