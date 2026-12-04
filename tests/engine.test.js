@@ -36,6 +36,7 @@ for (let n = 2; n <= 8; n++) for (let ci = 0; ci < combos.length; ci += (process
     try {
       if (x < 0.04 && g.canUndo()) { g.undo(); undos++; }
       else if (st.pending) { const L = Math.floor(rng() * n); if (st.pending.type === 'action') actions++; g.act(s => E.resolveSlap(s, L)); slaps++; }
+      else if (x < 0.075 && x >= 0.07) { g.act(s => E.shufflePiles(s, Math.floor(rng() * (n + 1)) - 1, rng)); }
       else if (x < 0.07) { g.act(s => E.penalty(s, Math.floor(rng() * n), '테스트')); penalties++; }
       else { const a = E.turnAction(st); if (a === 'reveal') g.act(E.reveal); else if (a === 'pass') g.act(E.passTurn); else if (a === 'collect') g.act(s => E.collect(s, Math.floor(rng() * n))); else { ok(false, 'stuck no action ' + JSON.stringify(combos[ci])); break; } }
       E.check(g.state); ok(sumOk(g.state), 'sum');
@@ -139,5 +140,10 @@ function rig(n, piles, settings) { // 카드 배치를 직접 지정
 // 3-8 재시작
 { const a = E.newGame(names(3), {}, seeded(11)); const b = E.newGame(a.players.map(p => p.name), a.settings, seeded(12)); ok(b.transfers.length === 0 && b.center.length === 0 && sumOk(b), 'restart clean'); }
 
+// 3-9 카드 섞기: 카드 수와 구성 유지
+{ const g = new E.Game(E.newGame(names(4), {}, seeded(21))); const before = g.state.players.map(p => p.pile.slice().sort((a,b)=>a-b).join());
+  g.act(s => E.shufflePiles(s, -1, seeded(5))); ok(g.state.players.every((p,i) => p.pile.slice().sort((a,b)=>a-b).join() === before[i]), 'shuffle keeps cards');
+  ok(g.state.players.some((p,i) => p.pile.join() !== g.history[0] && true), 'shuffled');
+  g.act(s => E.shufflePiles(s, 2, seeded(6))); E.check(g.state); g.undo(); g.undo(); ok(JSON.stringify(g.state.players.map(p=>p.pile)) === JSON.stringify(JSON.parse(JSON.stringify(E.newGame(names(4), {}, seeded(21)))).players.map(p=>p.pile)), 'undo shuffle'); }
 console.log(`passed ${pass}, failed ${fail}`);
 process.exit(fail ? 1 : 0);

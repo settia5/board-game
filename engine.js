@@ -206,6 +206,19 @@ var Engine = (function () {
     return st;
   }
 
+  // 플레이어 더미 섞기 (who < 0 이면 모두)
+  function shufflePiles(st, who, rng) {
+    if (st.phase !== 'play') throw new Error('게임 중이 아닙니다');
+    var targets = who < 0 ? st.players.map(function (_, i) { return i; }) : [who];
+    targets.forEach(function (i) {
+      if (!st.players[i]) throw new Error('잘못된 플레이어');
+      shuffle(st.players[i].pile, rng);
+    });
+    addLog(st, '카드 섞기: ' + (who < 0 ? '모든 플레이어' : st.players[who].name));
+    check(st);
+    return st;
+  }
+
   function finish(st, winner, why) {
     st.phase = 'over'; st.winner = winner; st.endedAt = Date.now(); st.endReason = why;
     addLog(st, '🏆 ' + st.players[winner].name + ' 승리! (' + why + ')');
@@ -273,7 +286,7 @@ var Engine = (function () {
 
   return {
     TOTAL: TOTAL, defaults: defaults, catalog: catalog, newGame: newGame, reveal: reveal, passTurn: passTurn,
-    resolveSlap: resolveSlap, collect: collect, penalty: penalty, penaltyIds: penaltyIds, endEarly: endEarly,
+    resolveSlap: resolveSlap, collect: collect, penalty: penalty, shufflePiles: shufflePiles, penaltyIds: penaltyIds, endEarly: endEarly,
     check: check, locations: locations, turnAction: turnAction, cardLabel: cardLabel, Game: Game, clone: clone
   };
 })();

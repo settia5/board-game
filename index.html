@@ -243,11 +243,19 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 6px;b
 <div class="sheet" id="sh-menu" role="dialog" aria-modal="true"><div class="box">
   <h2 class="d">메뉴</h2>
   <button class="btn ghost" id="m-sound"></button>
+  <button class="btn ghost" id="m-shuf">카드 섞기</button>
   <button class="btn ghost" id="m-log">진행 기록 · 지급 내역</button>
   <button class="btn ghost" id="m-rules">이번 게임 규칙 보기</button>
   <button class="btn ghost" id="m-end">게임 끝내기 (현재 카드 가장 적은 사람 우승)</button>
   <button class="btn ghost" id="m-home">메인 화면으로 (자동 저장)</button>
   <button class="btn d" data-close>계속하기</button>
+</div></div>
+
+<div class="sheet" id="sh-shuf" role="dialog" aria-modal="true" aria-labelledby="shuf-t"><div class="box">
+  <h2 class="d" id="shuf-t">누구 카드를 섞을까요?</h2>
+  <div class="muted">가진 카드의 순서만 바뀌고 장수는 그대로예요.</div>
+  <div class="pick" id="shuf-pick"></div>
+  <div class="row"><button class="btn ghost" data-close>취소</button><button class="btn blue d" id="shuf-ok" disabled>섞기</button></div>
 </div></div>
 
 <div class="sheet" id="sh-info" role="dialog" aria-modal="true"><div class="box">
@@ -471,6 +479,19 @@ var Engine = (function () {
     return st;
   }
 
+  // 플레이어 더미 섞기 (who < 0 이면 모두)
+  function shufflePiles(st, who, rng) {
+    if (st.phase !== 'play') throw new Error('게임 중이 아닙니다');
+    var targets = who < 0 ? st.players.map(function (_, i) { return i; }) : [who];
+    targets.forEach(function (i) {
+      if (!st.players[i]) throw new Error('잘못된 플레이어');
+      shuffle(st.players[i].pile, rng);
+    });
+    addLog(st, '카드 섞기: ' + (who < 0 ? '모든 플레이어' : st.players[who].name));
+    check(st);
+    return st;
+  }
+
   function finish(st, winner, why) {
     st.phase = 'over'; st.winner = winner; st.endedAt = Date.now(); st.endReason = why;
     addLog(st, '🏆 ' + st.players[winner].name + ' 승리! (' + why + ')');
@@ -538,7 +559,7 @@ var Engine = (function () {
 
   return {
     TOTAL: TOTAL, defaults: defaults, catalog: catalog, newGame: newGame, reveal: reveal, passTurn: passTurn,
-    resolveSlap: resolveSlap, collect: collect, penalty: penalty, penaltyIds: penaltyIds, endEarly: endEarly,
+    resolveSlap: resolveSlap, collect: collect, penalty: penalty, shufflePiles: shufflePiles, penaltyIds: penaltyIds, endEarly: endEarly,
     check: check, locations: locations, turnAction: turnAction, cardLabel: cardLabel, Game: Game, clone: clone
   };
 })();
@@ -803,6 +824,20 @@ $('m-rules').onclick = () => {
     `<p style="margin:0 0 6px">외치는 순서: <b>${s.words.map(w => esc(w.name)).join(' → ')}</b></p>` +
     s.actions.map(a => `<div>${esc(a.art)} <b>${esc(a.name)}</b>: ${esc(a.gesture)}</div>`).join('') +
     `<table style="margin-top:8px">${OPTS.map(([k,l,os]) => `<tr><td>${l}</td><td style="white-space:normal">${(os.find(o => String(o[0]) === String(s[k])) || ['', String(s[k])])[1]}</td></tr>`).join('')}</table>`);
+};
+let shufPick = null;
+function drawShuf(){
+  const st = game.state;
+  const opts = [[-1, '모두', st.players.reduce((x,p) => x + p.pile.length, 0)]].concat(st.players.map((p,i) => [i, p.name, p.pile.length]));
+  $('shuf-pick').innerHTML = opts.map(([i,n,c]) => `<button class="${i===shufPick?'sel':''}" data-i="${i}">${esc(n)}<small>${c}장</small></button>`).join('');
+  $('shuf-pick').querySelectorAll('button').forEach(b => b.onclick = () => { shufPick = +b.dataset.i; drawShuf(); });
+  $('shuf-ok').disabled = shufPick === null;
+}
+$('m-shuf').onclick = () => { closeSheets(); shufPick = null; drawShuf(); openSheet('sh-shuf'); };
+$('shuf-ok').onclick = () => {
+  const i = shufPick; if (i === null) return;
+  const name = i < 0 ? '모두' : game.state.players[i].name;
+  if (act(s => E.shufflePiles(s, i))) { closeSheets(); tone(SND.flip); toast(`${name} 카드를 섞었어요`, true); }
 };
 function info(t, b){ $('info-t').textContent = t; $('info-b').innerHTML = b; openSheet('sh-info'); }
 function logHTML(st){ return `<div class="log" style="margin-top:8px">${[...st.log].reverse().map(l => `<div>${esc(l.text)}</div>`).join('')}</div>`; }
